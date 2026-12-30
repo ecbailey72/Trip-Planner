@@ -754,7 +754,7 @@ function ExpensesTab({ tripId, localCurrency = 'USD', exchangeRate = 1, onExpens
                         {(() => {
                           const ps = expense.payments || [];
                           const sc = ps.filter(p => p.type === 'statementCredit').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-                          const cash = ps.filter(p => p.type !== 'statementCredit').reduce((s, p) => s + (Number(p.chargeAmount) || Number(p.amount) || Number(p.netCashOut) || 0), 0) - sc;
+                          const cash = ps.filter(p => !['statementCredit', 'creditVoucher', 'travelCredit'].includes(p.type)).reduce((s, p) => s + (Number(p.chargeAmount) || Number(p.amount) || Number(p.netCashOut) || 0), 0) - sc;
                           const pts = ps.reduce((s, p) => s + (Number(p.pointsAmount) || 0), 0);
                           const ptsVal = ps.reduce((s, p) => s + (Number(p.pointsValue) || 0), 0);
                           const total = Number(expense.totalValue) || 0;
