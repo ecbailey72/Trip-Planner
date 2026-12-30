@@ -191,53 +191,7 @@ function ChecklistTab({ tripId, tripStartDate }) {
 
   const phaseLabel = (p) => ({ preTrip: 'Pre-trip', duringTrip: 'During trip', postTrip: 'Post-trip' }[p] || p);
 
-  return (
-    <div>
-      {/* Progress bar */}
-      {total > 0 && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#888', marginBottom: '6px' }}>
-            <span>{complete} of {total} complete</span>
-            <span>{pct}%</span>
-          </div>
-          <div style={{ height: '6px', background: '#e0e0e0', borderRadius: '3px' }}>
-            <div style={{ height: '6px', borderRadius: '3px', background: '#1B2A4A', width: `${pct}%`, transition: 'width 0.3s' }} />
-          </div>
-          <div style={{ display: 'flex', gap: '14px', marginTop: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', color: '#888' }}>✓ {complete} done</span>
-            <span style={{ fontSize: '12px', color: '#BA7517' }}>◑ {tasks.filter(t => t.status === 'inProgress').length} in progress</span>
-            <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status === 'todo').length} to do</span>
-          </div>
-        </div>
-      )}
-
-      {/* Filters */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        {['all', 'active', 'todo', 'inProgress', 'complete'].map(f => (
-          <button key={f} onClick={() => setActiveStatus(f)}
-            style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '20px', border: '1px solid #ccc', background: activeStatus === f ? '#1a1a18' : 'transparent', color: activeStatus === f ? 'white' : '#666', cursor: 'pointer' }}>
-            {f === 'all' ? 'All' : f === 'active' ? 'Active' : f === 'inProgress' ? 'In progress' : f.charAt(0).toUpperCase() + f.slice(1)}
-          </button>
-        ))}
-        <div style={{ borderLeft: '1px solid #ddd', margin: '0 4px' }} />
-        {['all', 'preTrip', 'duringTrip', 'postTrip'].map(p => (
-          <button key={p} onClick={() => setActivePhase(p)}
-            style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '20px', border: '1px solid #ccc', background: activePhase === p ? '#1B2A4A' : 'transparent', color: activePhase === p ? 'white' : '#666', cursor: 'pointer' }}>
-            {p === 'all' ? 'All phases' : phaseLabel(p)}
-          </button>
-        ))}
-      </div>
-
-      {/* Add task button */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
-        <button onClick={() => openForm()}
-          style={{ padding: '8px 16px', background: '#1B2A4A', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>
-          + Add Task
-        </button>
-      </div>
-
-      {/* Form */}
-      {showForm && (
+  const taskForm = (
         <div style={{ background: '#f5f5f5', padding: '1.5rem', borderRadius: '12px', marginBottom: '1.5rem' }}>
           <h3 style={{ marginBottom: '1rem', fontSize: '16px', fontWeight: '600' }}>{editingTask ? 'Edit Task' : 'New Task'}</h3>
 
@@ -320,7 +274,54 @@ function ChecklistTab({ tripId, tripStartDate }) {
             </button>
           </div>
         </div>
+  );
+
+  return (
+    <div>
+      {/* Progress bar */}
+      {total > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#888', marginBottom: '6px' }}>
+            <span>{complete} of {total} complete</span>
+            <span>{pct}%</span>
+          </div>
+          <div style={{ height: '6px', background: '#e0e0e0', borderRadius: '3px' }}>
+            <div style={{ height: '6px', borderRadius: '3px', background: '#1B2A4A', width: `${pct}%`, transition: 'width 0.3s' }} />
+          </div>
+          <div style={{ display: 'flex', gap: '14px', marginTop: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: '#888' }}>✓ {complete} done</span>
+            <span style={{ fontSize: '12px', color: '#BA7517' }}>◑ {tasks.filter(t => t.status === 'inProgress').length} in progress</span>
+            <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status === 'todo').length} to do</span>
+          </div>
+        </div>
       )}
+
+      {/* Filters */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '1rem' }}>
+        {['all', 'active', 'todo', 'inProgress', 'complete'].map(f => (
+          <button key={f} onClick={() => setActiveStatus(f)}
+            style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '20px', border: '1px solid #ccc', background: activeStatus === f ? '#1a1a18' : 'transparent', color: activeStatus === f ? 'white' : '#666', cursor: 'pointer' }}>
+            {f === 'all' ? 'All' : f === 'active' ? 'Active' : f === 'inProgress' ? 'In progress' : f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+        <div style={{ borderLeft: '1px solid #ddd', margin: '0 4px' }} />
+        {['all', 'preTrip', 'duringTrip', 'postTrip'].map(p => (
+          <button key={p} onClick={() => setActivePhase(p)}
+            style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '20px', border: '1px solid #ccc', background: activePhase === p ? '#1B2A4A' : 'transparent', color: activePhase === p ? 'white' : '#666', cursor: 'pointer' }}>
+            {p === 'all' ? 'All phases' : phaseLabel(p)}
+          </button>
+        ))}
+      </div>
+
+      {/* Add task button */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
+        <button onClick={() => openForm()}
+          style={{ padding: '8px 16px', background: '#1B2A4A', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>
+          + Add Task
+        </button>
+      </div>
+
+      {showForm && !editingTask && taskForm}
 
       {/* Tasks list */}
       {loading ? (
@@ -340,6 +341,7 @@ function ChecklistTab({ tripId, tripStartDate }) {
                 <div style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: '12px', padding: '0 1rem' }}>
                   {phaseTasks.map((task, idx) => {
                     const dueInfo = getDueLabel(task);
+                    if (showForm && editingTask && editingTask._id === task._id) return <div key={task._id}>{taskForm}</div>;
                     return (
                       <div key={task._id} style={{
                         display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '12px 0',
