@@ -18,6 +18,9 @@ const Trip = require('./src/models/Trip');
 const User = require('./src/models/User');
 const authRoutes = require('./auth');
 const authMiddleware = require('./authMiddleware');
+const multer = require('multer');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const Expense = require('./src/models/Expense');
 const Event = require('./src/models/Event');
 const Task = require('./src/models/Task');
@@ -175,6 +178,60 @@ app.put('/api/trips/:tripId/events/:id', authMiddleware, async (req, res) => {
 app.delete('/api/trips/:tripId/events/:id', authMiddleware, async (req, res) => {
   try { await Event.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); }
   catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ── EVENT ATTACHMENTS (PDFs and pictures stored in DigitalOcean Spaces) ──
+const ATTACH_MAX_BYTES = 25 * 1024 * 1024;
+const ATTACH_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/heic', 'image/webp'];
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: ATTACH_MAX_BYTES } });
+const spaces = new S3Client({
+  endpoint: process.env.DO_SPACES_ENDPOINT,
+  region: 'us-east-1',
+  credentials: { accessKeyId: process.env.DO_SPACES_KEY, secretAccessKey: process.env.DO_SPACES_SECRET }
+});
+
+const attachUpload = (req, res, next) => upload.single('file')(req, res, (err) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'That file is larger than 25 MB. Try a smaller file.' });
+  if (err) return res.status(400).json({ error: err.message });
+  next();
+});
+
+app.post('/api/trips/:tripId/events/:id/attachments', authMiddleware, attachUpload, async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) return res.status(400).json({ error: 'No file received' });
+    if (!ATTACH_TYPES.includes(file.mimetype)) return res.status(400).json({ error: 'Please choose a PDF or a picture (JPG, PNG, GIF, HEIC, WebP).' });
+    const ev = await Event.findById(req.params.id);
+    if (!ev) return res.status(404).json({ error: 'Entry not found' });
+    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `trips/${req.params.tripId}/events/${req.params.id}/${Date.now()}-${safeName}`;
+    await spaces.send(new PutObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: key, Body: file.buffer, ContentType: file.mimetype }));
+    ev.attachments.push({ key, name: file.originalname, type: file.mimetype, size: file.size, uploadedAt: new Date() });
+    await ev.save();
+    res.json(ev);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/trips/:tripId/events/:id/attachments/:attId/link', authMiddleware, async (req, res) => {
+  try {
+    const ev = await Event.findById(req.params.id);
+    const att = ev && ev.attachments.id(req.params.attId);
+    if (!att) return res.status(404).json({ error: 'File not found' });
+    const url = await getSignedUrl(spaces, new GetObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: att.key }), { expiresIn: 300 });
+    res.json({ url });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/trips/:tripId/events/:id/attachments/:attId', authMiddleware, async (req, res) => {
+  try {
+    const ev = await Event.findById(req.params.id);
+    const att = ev && ev.attachments.id(req.params.attId);
+    if (!att) return res.status(404).json({ error: 'File not found' });
+    await spaces.send(new DeleteObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: att.key }));
+    ev.attachments.pull(att._id);
+    await ev.save();
+    res.json(ev);
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // ── TASKS ─────────────────────────────────────────────────────────────

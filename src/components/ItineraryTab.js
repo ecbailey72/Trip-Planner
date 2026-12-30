@@ -320,6 +320,41 @@ function ItineraryTab({ tripId, trip }) {
     }
   };
 
+  const attachmentsUrl = (eventId) => `${API}/trips/${tripId}/events/${eventId}/attachments`;
+
+  const uploadAttachment = async (eventId, file) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await axios.post(attachmentsUrl(eventId), fd);
+      setEvents(events.map(e => e._id === eventId ? res.data : e));
+    } catch (err) {
+      alert(err.response?.data?.error || 'Upload failed. Please try again.');
+    }
+  };
+
+  const openAttachment = async (eventId, attId) => {
+    const win = window.open('', '_blank');
+    try {
+      const res = await axios.get(`${attachmentsUrl(eventId)}/${attId}/link`);
+      win.location.href = res.data.url;
+    } catch (err) {
+      if (win) win.close();
+      alert('Could not open that file.');
+    }
+  };
+
+  const removeAttachment = async (eventId, attId) => {
+    if (!window.confirm('Remove this file?')) return;
+    try {
+      const res = await axios.delete(`${attachmentsUrl(eventId)}/${attId}`);
+      setEvents(events.map(e => e._id === eventId ? res.data : e));
+    } catch (err) {
+      alert('Could not remove that file.');
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this event?')) return;
     try {
@@ -584,6 +619,23 @@ function ItineraryTab({ tripId, trip }) {
                           </div>
                         )}
 
+                        {/* Attachments */}
+                        <style>{'@media print { .no-print { display: none !important; } }'}</style>
+                        <div className="no-print" style={{ marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                          {(event.attachments || []).map(att => (
+                            <span key={att._id} style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '20px', background: '#f0f0f0', color: '#333', display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); openAttachment(event._id, att._id); }}
+                                style={{ color: '#185FA5', textDecoration: 'none' }}>📎 {att.name}</a>
+                              <button onClick={() => removeAttachment(event._id, att._id)}
+                                style={{ fontSize: '11px', border: 'none', background: 'transparent', color: '#cc4444', cursor: 'pointer', padding: 0 }}>×</button>
+                            </span>
+                          ))}
+                          <label style={{ fontSize: '11px', padding: '2px 8px', border: '1px solid #ccc', borderRadius: '6px', color: '#555', cursor: 'pointer' }}>
+                            + Attach file
+                            <input type="file" accept="application/pdf,image/*" style={{ display: 'none' }}
+                              onChange={(e) => uploadAttachment(event._id, e.target.files[0])} />
+                          </label>
+                        </div>
                         {/* Contact links */}
                         {event.contact && (event.contact.website || event.contact.address || event.contact.phone || event.contact.email) && (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '6px' }}>

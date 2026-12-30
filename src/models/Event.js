@@ -28,6 +28,7 @@ const EventSchema = new mongoose.Schema({
   },
   confirmationNumber: { type: String },
   cost: { type: String },
+  attachments: [{ key: String, name: String, type: { type: String }, size: Number, uploadedAt: Date }],
   driveTimeToNext: { type: Number },
   createdAt: { type: Date, default: Date.now }
 });
