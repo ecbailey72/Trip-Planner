@@ -80,10 +80,6 @@ function PaymentForm({ payment, index, onChange, onRemove, localCurrency = 'USD'
       if (type === 'awardBookingWithFees') {
         // Points cover flight value, card charge IS the cash out (taxes/fees)
         updated.netCashOut = charge;
-      } else if (type === 'portalBooking') {
-        // Points offset the card charge at 1cpp
-        const pointsValue = parseFloat((pts * 0.01).toFixed(2));
-        updated.netCashOut = charge > pointsValue ? parseFloat((charge - pointsValue).toFixed(2)) : 0;
       }
     }
     onChange(index, updated);
