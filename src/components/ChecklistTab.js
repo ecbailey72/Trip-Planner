@@ -20,22 +20,11 @@ const emptyForm = {
 };
 
 function StatusIcon({ status, onClick }) {
-  if (status === 'complete') return (
-    <svg onClick={onClick} width="26" height="26" viewBox="0 0 26 26" style={{ cursor: 'pointer', flexShrink: 0 }}>
-      <circle cx="13" cy="13" r="12" fill="#1B2A4A"/>
-      <path d="M8 13l4 4L18 9" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    </svg>
-  );
-  if (status === 'inProgress') return (
-    <svg onClick={onClick} width="26" height="26" viewBox="0 0 26 26" style={{ cursor: 'pointer', flexShrink: 0 }}>
-      <circle cx="13" cy="13" r="12" fill="none" stroke="#BA7517" strokeWidth="2.5"/>
-      <path d="M13 1 A12 12 0 0 1 25 13" stroke="#BA7517" strokeWidth="3" strokeLinecap="round" fill="none"/>
-      <circle cx="13" cy="13" r="4" fill="#BA7517"/>
-    </svg>
-  );
+  const done = status === 'complete';
   return (
     <svg onClick={onClick} width="26" height="26" viewBox="0 0 26 26" style={{ cursor: 'pointer', flexShrink: 0 }}>
-      <circle cx="13" cy="13" r="12" fill="none" stroke="#ccc" strokeWidth="2"/>
+      <rect x="2" y="2" width="22" height="22" rx="5" fill={done ? '#1B2A4A' : 'none'} stroke={done ? '#1B2A4A' : '#999'} strokeWidth="2"/>
+      {done && <path d="M7 13l4 4L19 8" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}
     </svg>
   );
 }
@@ -46,7 +35,7 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [activePhase, setActivePhase] = useState('all');
-  const [activeStatus, setActiveStatus] = useState('all');
+  const [activeStatus, setActiveStatus] = useState('notDone');
   const [form, setForm] = useState(emptyForm);
 
   useEffect(() => { fetchTasks(); }, [tripId]);
@@ -135,7 +124,7 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
   };
 
   const cycleStatus = async (task) => {
-    const next = task.status === 'todo' ? 'inProgress' : task.status === 'inProgress' ? 'complete' : 'todo';
+    const next = task.status === 'complete' ? 'todo' : 'complete';
     const completedDate = next === 'complete' ? new Date().toISOString().split('T')[0] : '';
     try {
       const res = await axios.put(`${API}/trips/${tripId}/tasks/${task._id}`, { ...task, status: next, completedDate });
@@ -172,8 +161,8 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
   // Filter tasks
   const filtered = tasks.filter(t => {
     if (activePhase !== 'all' && t.phase !== activePhase) return false;
-    if (activeStatus === 'active' && t.status === 'complete') return false;
-    if (activeStatus !== 'all' && activeStatus !== 'active' && t.status !== activeStatus) return false;
+    if (activeStatus === 'notDone' && t.status === 'complete') return false;
+    if (activeStatus === 'done' && t.status !== 'complete') return false;
     return true;
   });
 
@@ -215,7 +204,6 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
               <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}
                 style={{ width: '100%', padding: '8px 10px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc' }}>
                 <option value="todo">To do</option>
-                <option value="inProgress">In progress</option>
                 <option value="complete">Complete</option>
               </select>
             </div>
@@ -289,7 +277,6 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
           </div>
           <div style={{ display: 'flex', gap: '14px', marginTop: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', color: '#888' }}>✓ {complete} done</span>
-            <span style={{ fontSize: '12px', color: '#BA7517' }}>◑ {tasks.filter(t => t.status === 'inProgress').length} in progress</span>
             <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status === 'todo').length} to do</span>
           </div>
         </div>
@@ -297,10 +284,10 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        {['all', 'active', 'todo', 'inProgress', 'complete'].map(f => (
+        {['notDone', 'done', 'all'].map(f => (
           <button key={f} onClick={() => setActiveStatus(f)}
             style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '20px', border: '1px solid #ccc', background: activeStatus === f ? '#1a1a18' : 'transparent', color: activeStatus === f ? 'white' : '#666', cursor: 'pointer' }}>
-            {f === 'all' ? 'All' : f === 'active' ? 'Active' : f === 'inProgress' ? 'In progress' : f.charAt(0).toUpperCase() + f.slice(1)}
+            {f === 'all' ? 'All' : f === 'notDone' ? 'Not done' : 'Done'}
           </button>
         ))}
         <div style={{ borderLeft: '1px solid #ddd', margin: '0 4px' }} />
