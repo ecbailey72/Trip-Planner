@@ -450,7 +450,7 @@ function TripDetailPage() {
         {activeTab === 'expenses' && <ExpensesTab tripId={id} localCurrency={(trip.localCurrency && trip.localCurrency !== 'USD' ? trip.localCurrency : trip.currencyCode) || 'USD'} exchangeRate={trip.exchangeRate || 1} onExpenseChange={fetchExpenses} />}
         {activeTab === 'itinerary' && <ItineraryTab tripId={id} trip={trip} />}
         {activeTab === 'daily-spend' && <DailySpendTab tripId={id} dailyBudget={trip.dailyBudget || 200} localCurrency={(trip.localCurrency && trip.localCurrency !== 'USD' ? trip.localCurrency : trip.currencyCode) || 'USD'} exchangeRate={trip.exchangeRate || 1} />}
-        {activeTab === 'checklist' && <ChecklistTab tripId={id} tripStartDate={trip.startDate} tripEndDate={trip.endDate} />}
+        {activeTab === 'checklist' && <ChecklistTab tripId={id} tripStartDate={trip.startDate} tripEndDate={trip.endDate} tripName={trip.name} />}
         {activeTab === 'journal' && <JournalTab tripId={id} />}
         {activeTab === 'points' && <PointsTab tripId={id} expenses={expenses} />}
         {activeTab === 'tools' && <ToolsTab trip={trip} tripId={id} />}

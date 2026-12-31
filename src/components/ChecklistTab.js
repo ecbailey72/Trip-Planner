@@ -29,7 +29,8 @@ function StatusIcon({ status, onClick }) {
   );
 }
 
-function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
+function ChecklistTab({ tripId, tripStartDate, tripEndDate, tripName }) {
+  const [printNote, setPrintNote] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -74,6 +75,62 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
       if (db) return 1;
       return 0;
     });
+  };
+
+  const printChecklist = () => {
+    const open = tasks.filter(t => t.status !== 'complete');
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const dueText = (t) => {
+      if (t.dueDateType === 'absolute' && t.absoluteDueDate) return fmt(t.absoluteDueDate);
+      if (t.dueDateType === 'relative' && t.relativeDueDays !== '' && t.relativeDueDays != null) {
+        const n = Number(t.relativeDueDays);
+        const anchor = t.phase === 'postTrip' ? tripEndDate : tripStartDate;
+        let when = n < 0 ? Math.abs(n) + ' days before departure' : n + ' days after ' + (t.phase === 'postTrip' ? 'return' : 'departure');
+        if (anchor) {
+          const d = new Date(anchor + 'T12:00:00');
+          d.setDate(d.getDate() + n);
+          const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          when = fmt(iso) + ' (' + when + ')';
+        }
+        return when;
+      }
+      return '';
+    };
+    const css = 'body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#1a1a1a;max-width:700px;margin:0 auto;padding:32px 40px}' +
+      '.trip-name{font-size:28px;font-weight:900;color:#1B2A4A;letter-spacing:-0.5px}' +
+      '.trip-dates{font-size:14px;color:#888;margin-top:4px}' +
+      '.header-line{height:3px;background:linear-gradient(to right,#1B2A4A,#C9A84C);border-radius:2px;margin:12px 0 24px}' +
+      '.phase{margin-bottom:24px;page-break-inside:avoid}' +
+      '.phase-label{display:inline-block;background:#1B2A4A;color:white;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.task{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}' +
+      '.box{width:16px;height:16px;border:2px solid #999;border-radius:3px;flex-shrink:0;margin-top:2px}' +
+      '.task-title{font-size:14px;font-weight:600}' +
+      '.due{font-size:12px;color:#666;margin-top:2px}' +
+      '.notes{font-size:12px;color:#888;margin-top:4px}' +
+      '.no-print{margin-bottom:24px}@media print{.no-print{display:none}}' +
+      '.print-btn{background:#1B2A4A;color:white;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:24px}';
+    const range = tripStartDate && tripEndDate ? fmt(tripStartDate) + ' &mdash; ' + fmt(tripEndDate) : '';
+    const phaseLabels = { preTrip: 'Before the trip', duringTrip: 'During the trip', postTrip: 'After the trip' };
+    const body = ['preTrip', 'duringTrip', 'postTrip'].map(ph => {
+      const items = open.filter(t => t.phase === ph);
+      if (items.length === 0) return '';
+      return '<div class="phase"><div class="phase-label">' + phaseLabels[ph] + '</div>' +
+        items.map(t => '<div class="task"><div class="box"></div><div><div class="task-title">' + esc(t.title) + '</div>' +
+          (dueText(t) ? '<div class="due">' + esc(dueText(t)) + '</div>' : '') +
+          (t.notes ? '<div class="notes">' + esc(t.notes) + '</div>' : '') +
+          '</div></div>').join('') + '</div>';
+    }).join('') || '<p>Nothing left to do.</p>';
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(tripName) + ' Checklist</title><style>' + css + '</style></head><body>' +
+      '<div class="trip-name">' + esc(tripName) + '</div>' +
+      (range ? '<div class="trip-dates">' + range + '</div>' : '') +
+      '<div class="header-line"></div>' + '<div class="no-print"><button class="print-btn" onclick="setTimeout(() => window.print(), 250)">🖨 Print checklist</button></div>' + body + '</body></html>';
+    const win = window.open('', '_blank');
+    if (!win) { alert('Allow pop-ups for this site to print the checklist.'); return; }
+    win.document.write(html);
+    win.document.close();
+    setPrintNote(true);
+    setTimeout(() => setPrintNote(false), 3000);
   };
 
   const openForm = (task = null) => {
@@ -269,6 +326,7 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
           <div style={{ display: 'flex', gap: '14px', marginTop: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', color: '#888' }}>✓ {complete} done</span>
             <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status !== 'complete').length} not done</span>
+            <button onClick={printChecklist} style={{ fontSize: '12px', padding: '4px 12px', borderRadius: '20px', border: printNote ? '1px solid #1A7A5C' : '1px solid #1B2A4A', background: printNote ? '#1A7A5C' : 'transparent', color: printNote ? 'white' : '#1B2A4A', cursor: 'pointer' }}>{printNote ? '✓ Check your browser tabs' : '🖨 Print "Not Done" Tasks'}</button>
           </div>
         </div>
       )}
