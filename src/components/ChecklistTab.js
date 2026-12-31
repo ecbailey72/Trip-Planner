@@ -40,7 +40,7 @@ function StatusIcon({ status, onClick }) {
   );
 }
 
-function ChecklistTab({ tripId, tripStartDate }) {
+function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -63,27 +63,26 @@ function ChecklistTab({ tripId, tripStartDate }) {
   };
 
   const sortTasks = (taskList) => {
+    const toDate = (t) => {
+      if (t.dueDateType === 'absolute' && t.absoluteDueDate) return t.absoluteDueDate;
+      if (t.dueDateType === 'relative' && t.relativeDueDays !== '' && t.relativeDueDays != null) {
+        const anchor = t.phase === 'postTrip' ? tripEndDate : tripStartDate;
+        if (!anchor) return null;
+        const d = new Date(anchor + 'T12:00:00');
+        d.setDate(d.getDate() + Number(t.relativeDueDays));
+        const pad = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+      return null;
+    };
     return [...taskList].sort((a, b) => {
-      // First sort by phase
       const phaseOrder = { preTrip: 0, duringTrip: 1, postTrip: 2 };
       if (phaseOrder[a.phase] !== phaseOrder[b.phase]) return phaseOrder[a.phase] - phaseOrder[b.phase];
-      // Then by due date — tasks with no due date go to bottom
-      const getSort = (t) => {
-        if (t.dueDateType === 'absolute' && t.absoluteDueDate) return t.absoluteDueDate;
-        if (t.dueDateType === 'relative' && t.relativeDueDays !== '') return null; // handle numerically
-        return 'zzz';
-      };
-      const aAbsolute = getSort(a);
-      const bAbsolute = getSort(b);
-      // Both relative — sort numerically
-      if (a.dueDateType === 'relative' && b.dueDateType === 'relative' && a.relativeDueDays !== '' && b.relativeDueDays !== '') {
-        return Number(a.relativeDueDays) - Number(b.relativeDueDays);
-      }
-      // Both absolute — sort by date string
-      if (aAbsolute && bAbsolute && aAbsolute !== 'zzz' && bAbsolute !== 'zzz') return aAbsolute.localeCompare(bAbsolute);
-      // No due date goes to bottom
-      if (aAbsolute === 'zzz' && bAbsolute !== 'zzz') return 1;
-      if (aAbsolute !== 'zzz' && bAbsolute === 'zzz') return -1;
+      const da = toDate(a);
+      const db = toDate(b);
+      if (da && db) return da < db ? -1 : da > db ? 1 : 0;
+      if (da) return -1;
+      if (db) return 1;
       return 0;
     });
   };
@@ -157,13 +156,13 @@ function ChecklistTab({ tripId, tripStartDate }) {
       return { text: `Due ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, color: '#888' };
     }
     if (task.dueDateType === 'relative' && task.relativeDueDays && tripStartDate) {
-      const start = new Date(tripStartDate + 'T12:00:00');
+      const start = new Date((task.phase === 'postTrip' ? tripEndDate : tripStartDate) + 'T12:00:00');
       const due = new Date(start.getTime() + task.relativeDueDays * 86400000);
       const today = new Date();
       const diffDays = Math.ceil((due - today) / 86400000);
       const label = task.relativeDueDays < 0
         ? `${Math.abs(task.relativeDueDays)} days before departure`
-        : `${task.relativeDueDays} days after departure`;
+        : `${task.relativeDueDays} days after ${task.phase === 'postTrip' ? 'return' : 'departure'}`;
       if (diffDays < 0 && task.status !== 'complete') return { text: `Overdue · ${label}`, color: '#cc4444' };
       return { text: label, color: '#888' };
     }
