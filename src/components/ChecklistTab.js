@@ -200,15 +200,6 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', marginBottom: '4px' }}>Status</label>
-              <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}
-                style={{ width: '100%', padding: '8px 10px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc' }}>
-                <option value="todo">To do</option>
-                <option value="complete">Complete</option>
-              </select>
-            </div>
-
-            <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', marginBottom: '4px' }}>Due date type</label>
               <select value={form.dueDateType} onChange={e => setForm({ ...form, dueDateType: e.target.value })}
                 style={{ width: '100%', padding: '8px 10px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc' }}>
@@ -277,7 +268,7 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
           </div>
           <div style={{ display: 'flex', gap: '14px', marginTop: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', color: '#888' }}>✓ {complete} done</span>
-            <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status === 'todo').length} to do</span>
+            <span style={{ fontSize: '12px', color: '#888' }}>○ {tasks.filter(t => t.status !== 'complete').length} not done</span>
           </div>
         </div>
       )}
@@ -356,14 +347,6 @@ function ChecklistTab({ tripId, tripStartDate, tripEndDate }) {
                               {task.notes}
                             </div>
                           )}
-                          <div style={{ marginTop: '6px' }}>
-                            <span style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '20px', fontWeight: '500',
-                              background: task.status === 'complete' ? '#EEF1F8' : task.status === 'inProgress' ? '#FAEEDA' : '#f0f0f0',
-                              color: task.status === 'complete' ? '#1B2A4A' : task.status === 'inProgress' ? '#BA7517' : '#888'
-                            }}>
-                              {task.status === 'complete' ? 'Complete' : task.status === 'inProgress' ? 'In progress' : 'To do'}
-                            </span>
-                          </div>
                         </div>
                       </div>
                     );
