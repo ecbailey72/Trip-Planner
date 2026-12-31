@@ -216,6 +216,7 @@ function ItineraryTab({ tripId, trip }) {
           ${event.contact?.address ? '<div class="event-meta">📍 ' + event.contact.address + '</div>' : ''}
           ${event.contact?.phone ? '<div class="event-meta">📞 ' + event.contact.phone + '</div>' : ''}
           ${event.notes ? '<div class="event-notes">' + event.notes + '</div>' : ''}
+          ${(event.attachments || []).length ? '<div class="event-meta">📎 ' + event.attachments.length + '</div>' : ''}
           </div>
         </div>
       </div>`;
@@ -641,7 +642,7 @@ function ItineraryTab({ tripId, trip }) {
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '6px' }}>
                             {event.contact.website && (
                               <a href={`https://${event.contact.website.replace(/https?:\/\//, '')}`} target="_blank" rel="noreferrer"
-                                style={{ fontSize: '12px', color: '#185FA5', textDecoration: 'none' }}>🌐 {event.contact.website}</a>
+                                style={{ fontSize: '12px', color: '#185FA5', textDecoration: 'none', wordBreak: 'break-all', maxWidth: '100%' }}>🌐 {event.contact.website}</a>
                             )}
                             {event.contact.address && (
                               <a href={`https://maps.google.com?q=${encodeURIComponent(event.contact.address)}`} target="_blank" rel="noreferrer"
